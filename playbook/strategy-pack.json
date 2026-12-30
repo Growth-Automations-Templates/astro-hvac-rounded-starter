@@ -1,0 +1,470 @@
+{
+  "slug": "hvac-launch-pack",
+  "title": "HVAC Launch Pack",
+  "description": "Built for heating and cooling shops to separate urgent no-heat/no-AC calls from planned tune-ups, follow up system replacement quotes automatically, and fill slow shoulder months with repeat seasonal maintenance.",
+  "version": 1,
+  "changes": null,
+  "definition": {
+    "items": [
+      {
+        "key": "hvac_service_triage",
+        "kind": "form",
+        "name": "HVAC repair and replacement request",
+        "content": {
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Your name",
+              "required": true
+            },
+            {
+              "name": "phone",
+              "type": "tel",
+              "label": "Phone number",
+              "required": true
+            },
+            {
+              "name": "email",
+              "type": "email",
+              "label": "Email address",
+              "required": true
+            },
+            {
+              "name": "zip_or_town",
+              "type": "text",
+              "label": "Town or ZIP code",
+              "required": true
+            },
+            {
+              "name": "system_need",
+              "type": "select",
+              "label": "What does your system need?",
+              "options": [
+                "AC not cooling",
+                "Furnace or heating not working",
+                "Heat pump or mini-split issue",
+                "New system replacement quote",
+                "Spring or fall seasonal tune-up",
+                "Thermostat or airflow problem"
+              ],
+              "required": true
+            },
+            {
+              "name": "urgency",
+              "type": "select",
+              "label": "How urgent is this visit?",
+              "options": [
+                "Urgent (no heat or no AC today)",
+                "Within a few days",
+                "Seasonal tune-up / planning ahead"
+              ],
+              "required": true
+            },
+            {
+              "name": "message",
+              "type": "textarea",
+              "label": "Helpful details about your system",
+              "required": true,
+              "placeholder": "Approximate system age, error code, odd noise, or preferred window."
+            }
+          ],
+          "submitText": "Request HVAC service",
+          "description": "Separates urgent breakdowns from seasonal tune-ups and replacement quotes.",
+          "successMessage": "Thanks. We received your request and will reach out shortly to confirm timing. If your home is dangerously hot or cold, please call us right away."
+        },
+        "widgetKey": "contact_quote"
+      },
+      {
+        "key": "hvac_tuneup_callback",
+        "kind": "form",
+        "name": "Seasonal tune-up callback",
+        "content": {
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Your name",
+              "required": true
+            },
+            {
+              "name": "phone",
+              "type": "tel",
+              "label": "Phone number",
+              "required": true
+            },
+            {
+              "name": "zip_or_town",
+              "type": "text",
+              "label": "Town or ZIP code",
+              "required": true
+            },
+            {
+              "name": "season_service",
+              "type": "select",
+              "label": "Maintenance visit",
+              "options": [
+                "Spring AC tune-up",
+                "Fall heating check",
+                "Annual spring and fall care"
+              ]
+            }
+          ],
+          "submitText": "Request tune-up slot",
+          "description": "Fast form for homeowners booking spring AC or fall heating maintenance.",
+          "successMessage": "Got it. Our office will reach out to lock in a convenient tune-up window."
+        },
+        "widgetKey": "home_callback"
+      },
+      {
+        "key": "hvac_diagnostic_estimate",
+        "kind": "booking_type",
+        "name": "HVAC diagnostic or replacement estimate",
+        "content": {
+          "summary": "A technician checks your heating or cooling system, explains what is going on in plain English, and gives clear upfront repair or replacement options.",
+          "durationMinutes": 45
+        },
+        "widgetKey": "services_estimate"
+      },
+      {
+        "key": "hvac_jobs",
+        "kind": "pipeline",
+        "name": "HVAC Jobs",
+        "content": {
+          "stages": [
+            {
+              "key": "new",
+              "name": "New",
+              "rottenDays": 1,
+              "probability": 10
+            },
+            {
+              "key": "diagnosed",
+              "name": "Diagnosed",
+              "rottenDays": 4,
+              "probability": 30
+            },
+            {
+              "key": "quoted",
+              "name": "Quoted",
+              "rottenDays": 10,
+              "probability": 50
+            },
+            {
+              "key": "scheduled",
+              "name": "Scheduled",
+              "rottenDays": null,
+              "probability": 85
+            },
+            {
+              "key": "done",
+              "name": "Done",
+              "rottenDays": null,
+              "probability": 100
+            }
+          ],
+          "markers": {
+            "done": "done",
+            "quoted": "quoted"
+          }
+        }
+      },
+      {
+        "key": "hvac_quote_follow_up",
+        "kind": "follow_up",
+        "name": "HVAC replacement quote follow-up",
+        "content": {
+          "steps": [
+            {
+              "body": "<p>Hi {{firstName|there}},</p><p>Just checking in to make sure the repair and replacement options we sent came through clearly. Happy to explain efficiency ratings, warranty coverage, or timing in plain English.</p><p>Reply here or call {{businessPhone}} anytime.</p><p>{{businessName}}</p>",
+              "subject": "Checking in on your HVAC options — {{businessName}}",
+              "waitDays": 1
+            },
+            {
+              "body": "<p>Hi {{firstName|there}},</p><p>One quick final check-in on the quote from {{businessName}}. If you already got taken care of, no worries at all — and if you want to adjust options or grab an install day, reply here or call {{businessPhone}}.</p><p>{{businessName}}<br>{{businessPhone}}</p>",
+              "subject": "Still comparing heating and cooling options?",
+              "waitDays": 4
+            }
+          ],
+          "description": "Day 1 and Day 5 follow-up on repair and system quotes, stopping on reply."
+        }
+      },
+      {
+        "key": "hvac_quoted_starts_follow_up",
+        "kind": "stage_trigger",
+        "name": "Moving a job to Quoted starts HVAC follow-up",
+        "content": {
+          "stage": "quoted",
+          "action": "start_follow_up",
+          "followUp": "hvac_quote_follow_up",
+          "pipeline": "hvac_jobs"
+        }
+      },
+      {
+        "key": "hvac_seasonal_retention",
+        "kind": "task_book",
+        "name": "Post-service review and next-season tune-up",
+        "content": {
+          "steps": [
+            {
+              "key": "send_review_link",
+              "who": "job_owner",
+              "why": "Homeowners appreciate fast heating and cooling relief most on Day 1.",
+              "title": "Send direct Google review link while indoor comfort is restored",
+              "dueDays": 1
+            },
+            {
+              "key": "comfort_check",
+              "who": "job_owner",
+              "why": "Confirms quality work and catches thermostat programming questions early.",
+              "title": "Quick check-in confirming steady temperature and quiet airflow",
+              "dueDays": 7
+            },
+            {
+              "key": "next_season_tuneup",
+              "who": "installer",
+              "why": "Fills spring and fall shoulder weeks with repeat maintenance bookings.",
+              "title": "Next-season tune-up invite 5.5 months after service",
+              "dueDays": 165
+            }
+          ],
+          "description": "Converts summer repairs into fall tune-ups and winter repairs into spring AC checks."
+        }
+      },
+      {
+        "key": "hvac_done_starts_checklist",
+        "kind": "stage_trigger",
+        "name": "Moving a job to Done starts seasonal retention checklist",
+        "content": {
+          "stage": "done",
+          "action": "start_checklist",
+          "pipeline": "hvac_jobs",
+          "checklist": "hvac_seasonal_retention"
+        }
+      },
+      {
+        "key": "weekly_posting_times",
+        "kind": "social_schedule",
+        "name": "Weekly posting times",
+        "content": {
+          "times": [
+            {
+              "day": 2,
+              "time": "08:00",
+              "networks": [
+                "facebook",
+                "linkedin"
+              ]
+            },
+            {
+              "day": 4,
+              "time": "11:30",
+              "networks": [
+                "facebook",
+                "instagram"
+              ]
+            },
+            {
+              "day": 6,
+              "time": "09:30",
+              "networks": [
+                "facebook"
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "plays": [
+      {
+        "key": "enquiry",
+        "why": "Separates same-day breakdowns from planned tune-ups and replacement quotes upfront.",
+        "lane": "customer",
+        "when": {
+          "kind": "in_order"
+        },
+        "items": [
+          "hvac_service_triage",
+          "hvac_tuneup_callback"
+        ],
+        "title": "Homeowner sends an urgent repair or tune-up request",
+        "onByDefault": true,
+        "buyerMayChange": true
+      },
+      {
+        "key": "job_opens",
+        "why": "Nothing sits buried in missed calls, texts, or a messy inbox.",
+        "lane": "automatic",
+        "when": {
+          "kind": "stage",
+          "stage": "new"
+        },
+        "items": [
+          "hvac_jobs"
+        ],
+        "title": "Every new request opens under New",
+        "onByDefault": true,
+        "buyerMayChange": true
+      },
+      {
+        "key": "book_slot",
+        "why": "Lets non-emergency callers lock in a convenient visit window without phone tag.",
+        "lane": "customer",
+        "when": {
+          "kind": "in_order"
+        },
+        "items": [
+          "hvac_diagnostic_estimate"
+        ],
+        "title": "Homeowner books a diagnostic or replacement estimate",
+        "onByDefault": false,
+        "buyerMayChange": true
+      },
+      {
+        "key": "mark_quoted",
+        "why": "Starts automatic replacement follow-ups while techs stay focused on service calls.",
+        "lane": "owner",
+        "when": {
+          "kind": "stage",
+          "stage": "quoted"
+        },
+        "items": [
+          "hvac_quoted_starts_follow_up"
+        ],
+        "title": "Share clear system options and move job to Quoted",
+        "onByDefault": false,
+        "buyerMayChange": true
+      },
+      {
+        "key": "auto_follow_up",
+        "why": "Wins high-value system replacements and stops immediately when the homeowner replies.",
+        "lane": "automatic",
+        "when": {
+          "kind": "stage",
+          "stage": "quoted"
+        },
+        "items": [
+          "hvac_quote_follow_up"
+        ],
+        "title": "Two polite quote follow-ups send automatically",
+        "onByDefault": false,
+        "buyerMayChange": true
+      },
+      {
+        "key": "post_job_checklist",
+        "why": "Turns emergency fixes into steady spring and fall tune-up revenue.",
+        "lane": "owner",
+        "when": {
+          "kind": "stage",
+          "stage": "done"
+        },
+        "items": [
+          "hvac_done_starts_checklist",
+          "hvac_seasonal_retention"
+        ],
+        "title": "Complete review ask and 5.5-month seasonal recall tasks",
+        "onByDefault": true,
+        "buyerMayChange": true
+      },
+      {
+        "key": "weekly_social",
+        "why": "Builds local visibility two weeks before heatwaves and cold snaps hit.",
+        "lane": "owner",
+        "when": {
+          "kind": "every",
+          "every": "week"
+        },
+        "items": [
+          "weekly_posting_times"
+        ],
+        "title": "Share seasonal filter, airflow, and weather-prep tips weekly",
+        "onByDefault": true,
+        "buyerMayChange": true
+      }
+    ],
+    "questions": [
+      {
+        "key": "shop_name",
+        "help": "Shown as the sender on your follow-up emails.",
+        "label": "What is your heating and cooling company called?",
+        "target": {
+          "kind": "live",
+          "field": "businessName"
+        },
+        "required": true
+      },
+      {
+        "key": "shop_phone",
+        "help": "Printed in your emails so customers can call instead of replying.",
+        "label": "Best phone number for urgent no-heat or no-AC calls",
+        "target": {
+          "kind": "live",
+          "field": "businessPhone"
+        },
+        "required": true
+      },
+      {
+        "key": "shop_street",
+        "help": "Emails to customers must show a postal address.",
+        "label": "Office or mailing address",
+        "target": {
+          "kind": "live",
+          "field": "businessAddress"
+        }
+      },
+      {
+        "key": "shop_city",
+        "label": "Primary town or service hub",
+        "target": {
+          "kind": "live",
+          "field": "businessCity"
+        }
+      },
+      {
+        "key": "shop_hours",
+        "help": "For example: Mon to Fri, 7 to 5.",
+        "label": "Standard dispatch and service hours",
+        "target": {
+          "kind": "live",
+          "field": "businessHours"
+        }
+      }
+    ],
+    "launchSteps": [
+      {
+        "key": "check_details",
+        "title": "Check your business name, phone, and mailing address",
+        "detail": "These appear on every customer follow-up email the pack sends."
+      },
+      {
+        "key": "sending_address",
+        "title": "Set up the email address your messages come from",
+        "detail": "Automatic follow-up emails stay paused until a sending address is verified.",
+        "doneWhen": {
+          "check": "sending_address"
+        }
+      },
+      {
+        "key": "try_quote_form",
+        "title": "Submit your own main request form once",
+        "detail": "Confirm the submission lands cleanly in Contacts and opens a new tracked job."
+      },
+      {
+        "key": "review_emails",
+        "title": "Read the follow-up emails and tune them to sound like you",
+        "detail": "Follow-ups arrive turned off so nothing goes out before you review them."
+      },
+      {
+        "key": "turn_on_follow_up",
+        "title": "Turn the automatic follow-up on",
+        "detail": "Once on, moving a job to the quoted stage starts the follow-up automatically.",
+        "doneWhen": {
+          "item": "hvac_quote_follow_up",
+          "check": "item_on"
+        }
+      }
+    ],
+    "leadBecomesJob": true,
+    "definitionVersion": 2
+  }
+}
